@@ -1,5 +1,7 @@
 # TEXFORGE
 
+**[TEXFORGE をブラウザで開く](https://sinshu.github.io/texture-maker-astra63/)**
+
 DOS 時代の FPS をイメージした壁面テクスチャの自動生成ツールです。[index.html](index.html) をブラウザで開くと 12 枚生成します。ビルド、外部ライブラリ、画像素材、通信は不要です。
 
 - **ランダム生成** または **R** で全件を更新します。「さらに12枚生成」で現在の結果に追加できます。
