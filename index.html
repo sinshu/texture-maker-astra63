@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <title>TEXFORGE — プロシージャルテクスチャ生成</title>
+  <link rel="icon" href="skull.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="engine.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.25 9a2.82 2.82 0 1 1 4 2.6c-.9.45-1.25 1-1.25 2M12 17h.01"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.8 0 3-1.4 4.2-3.2m3.6-5.6C15 7.4 16.2 6 18 6h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="add" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="single" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/></symbol>
+    <symbol id="four" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="nine" viewBox="0 0 24 24"><path d="M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z"/></symbol>
+  </svg>
+  <header>
+    <div class="shell">
+      <h1 aria-label="TexForge">
+        <img src="skull.svg" alt="">
+        <svg class="logo" viewBox="0 0 71 9" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M0 0h8v2H5.3v7H2.7V2H0zM9 0h7v2h-4.4v1.5h4v2h-4V7H16v2H9zM17 0h2.8v2H21v1.3h.7V2H23V0h2.8v3h-1.3v1h-1v1h1v1h1.3v3H23V7h-1.3V5.7H21V7h-1.2v2H17V6h1.3V5h1V4h-1V3H17z"/>
+          <path fill="var(--accent)" fill-rule="evenodd" d="M27 0h7v2h-4.3v1.8h3.8V6h-3.8v3H27zM36 0h6v1h1v7h-1v1h-6V8h-1V1h1zM37.6 2v5h2.8V2zM44.4 0h7v1h1v4h-1.5v1h1v1H53v2h-3V7h-1V6h-2v3h-2.6zM47 2v2h2.8V2zM55 0h6.6v2h-5v5h2.8V5.5H58V3.7h4V9h-7V8h-1V1h1zM63.6 0H71v2h-4.8v1.5h4.2v2h-4.2V7H71v2h-7.4z"/>
+        </svg>
+      </h1>
+      <nav>
+        <button id="library" aria-pressed="false"><svg><use href="#bookmark"/></svg>保存済み<span id="count">0</span></button>
+        <span class="divider"></span>
+        <button id="guide" aria-label="使い方"><svg><use href="#help"/></svg><span>使い方</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="controls">
+      <div id="generate-controls">
+        <button class="primary" id="generate" title="12枚をランダム生成 (R)"><svg><use href="#shuffle"/></svg>ランダム生成<kbd>R</kbd></button>
+        <label for="size">サイズ</label>
+        <div class="select">
+          <select id="size" aria-label="テクスチャサイズ">
+            <option value="64x128" selected>64 × 128</option>
+            <option value="64x64">64 × 64</option>
+            <option value="128x128">128 × 128</option>
+            <option value="custom">カスタム…</option>
+          </select>
+          <svg><use href="#down"/></svg>
+        </div>
+      </div>
+      <button id="return" hidden><svg><use href="#back"/></svg>生成結果に戻る</button>
+      <div id="preview-controls"><span>タイル表示</span></div>
+    </div>
+    <section id="grid" aria-label="生成したテクスチャ"></section>
+    <div id="empty" hidden>
+      <svg><use href="#bookmark"/></svg>
+      <h2>保存済みのテクスチャはありません</h2>
+      <p>各テクスチャのしおりマークを押すと、ここに保存できます。</p>
+    </div>
+    <button id="more"><svg><use href="#add"/></svg>さらに12枚生成</button>
+  </main>
+  <template id="tile-controls">
+    <div class="segments" role="group" aria-label="タイル表示">
+      <button aria-label="1×1" title="1×1" aria-pressed="true"><svg><use href="#single"/></svg></button>
+      <button aria-label="2×2" title="2×2" aria-pressed="false"><svg><use href="#four"/></svg></button>
+      <button aria-label="3×3" title="3×3" aria-pressed="false"><svg><use href="#nine"/></svg></button>
+    </div>
+  </template>
+  <template id="card">
+    <article>
+      <button class="image"><canvas></canvas></button>
+      <div class="meta">
+        <div class="identity"><h2></h2><small></small></div>
+        <button class="save"><svg><use href="#bookmark"/></svg></button>
+        <button class="png" title="PNG をダウンロード" aria-label="PNG をダウンロード"><svg><use href="#download"/></svg></button>
+      </div>
+    </article>
+  </template>
+  <dialog id="detail" aria-labelledby="name">
+    <div class="dialog-head"><h2 id="name"></h2><button class="close" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+    <div id="large"><canvas></canvas></div>
+    <div class="detail-tools"><small id="info"></small></div>
+    <div class="actions">
+      <button class="save"><svg><use href="#bookmark"/></svg></button>
+      <button id="json"><svg><use href="#code"/></svg>命令列 JSON</button>
+      <button class="primary png"><svg><use href="#download"/></svg>PNG 保存</button>
+    </div>
+  </dialog>
+  <dialog id="custom" aria-labelledby="custom-title">
+    <div class="dialog-head"><h2 id="custom-title">カスタムサイズ</h2><button class="close" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+    <form>
+      <div class="dimensions">
+        <label>幅 (px)<input id="width" type="number" min="32" max="512" value="64" required></label>
+        ×
+        <label>高さ (px)<input id="height" type="number" min="32" max="512" value="128" required></label>
+      </div>
+      <p>各辺 32〜512 px で指定できます。</p>
+      <button class="primary">適用</button>
+    </form>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">使い方</h2><button class="close" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+    <dl>
+      <dt>ランダム生成 <kbd>R</kbd></dt>
+      <dd>12枚をまとめて作り直します。今の一覧を残すには、下の「さらに12枚生成」を押します。</dd>
+      <dt>サイズとタイル表示</dt>
+      <dd>サイズを変更すると、今のシードで描き直します。タイル表示を切り替えると、上下左右のつながりを確認できます。</dd>
+      <dt>保存と再現</dt>
+      <dd>しおりマークを押すと、このブラウザに生成命令を保存します。画像を押すと拡大して、原寸の PNG や再現用の JSON をダウンロードできます。</dd>
+      <dd>ダウンロードした命令列を開くと、同じ画像を再現できます。</dd>
+    </dl>
+    <button class="primary" id="load"><svg><use href="#code"/></svg>命令列 JSON を開く</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <p id="error" role="alert"></p>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
