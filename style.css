@@ -67,6 +67,8 @@ select, .segments, input, #more, #return, .actions button:not(.primary) {
   background: var(--surface); color: var(--text); border: 1px solid #3b3b40; height: 42px;
 }
 select { appearance: none; font: bold 15px var(--mono); padding: 0 40px 0 15px; }
+#family { font: 600 14px "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; }
+#generate-controls label { margin-left: 8px; }
 .select svg { width: 16px; position: absolute; top: 11px; right: 12px; pointer-events: none; }
 .segments { display: flex; border-radius: 5px; padding: 3px; gap: 3px; }
 .segments button { width: 40px; color: #939399; border-radius: 3px; }
@@ -142,26 +144,33 @@ form button { width: 100%; }
   #generate { margin-right: 4px; }
   #generate kbd { display: none; }
 }
-@media(max-width:740px){
+@media(max-width:840px){
   header .shell { height: 66px; }
   .logo { width: 140px; }
   h1 img { width: 34px; }
   h1, nav { gap: 8px; }
   #guide span, .divider, #preview-controls span, #generate-controls label { display: none; }
   #guide { width: 34px; }
-  #grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .controls { margin: 20px 0 16px; }
   #generate-controls { gap: 10px; }
   #generate { margin: 0; padding: 0 14px; height: 42px; }
   .segments button { width: 32px; }
 }
+@media(max-width:740px){
+  #grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:610px){
+  .controls { flex-wrap: wrap; gap: 10px 4px; }
+  #generate-controls { display: contents; }
+  #generate { width: 100%; order: -1; height: 46px; }
+}
 @media(max-width:510px){
   .logo { width: 120px; }
   h1 img { width: 29px; }
   nav button { font-size: 13px; gap: 5px; }
-  .controls { flex-wrap: wrap; }
-  #generate-controls { display: contents; }
-  #generate { width: 100%; order: -1; height: 46px; }
+  select, #family { font-size: 13px; padding: 0 25px 0 8px; }
+  .select svg { right: 6px; }
+  .segments button { width: 27px; }
   #grid { gap: 12px 9px; }
   .meta { padding: 10px 9px 5px; flex-wrap: wrap; gap: 0; }
   .identity { width: 100%; }

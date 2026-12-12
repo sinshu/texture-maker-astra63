@@ -45,6 +45,16 @@
     <div class="controls">
       <div id="generate-controls">
         <button class="primary" id="generate" title="12枚をランダム生成 (R)"><svg><use href="#shuffle"/></svg>ランダム生成<kbd>R</kbd></button>
+        <div class="select">
+          <select id="family" aria-label="生成する系統">
+            <option value="all">すべての系統</option>
+            <option value="tech">テック</option>
+            <option value="manor">豪邸</option>
+            <option value="nature">自然</option>
+            <option value="gothic">ゴシック</option>
+          </select>
+          <svg><use href="#down"/></svg>
+        </div>
         <label for="size">サイズ</label>
         <div class="select">
           <select id="size" aria-label="テクスチャサイズ">
@@ -111,6 +121,8 @@
     <dl>
       <dt>ランダム生成 <kbd>R</kbd></dt>
       <dd>12枚をまとめて作り直します。今の一覧を残すには、下の「さらに12枚生成」を押します。</dd>
+      <dt>系統</dt>
+      <dd>「すべての系統」ではテック、豪邸、自然、ゴシックを3枚ずつ生成します。系統を選ぶと、その系統だけで12枚作り直します。</dd>
       <dt>サイズとタイル表示</dt>
       <dd>サイズを変更すると、今のシードで描き直します。タイル表示を切り替えると、上下左右のつながりを確認できます。</dd>
       <dt>保存と再現</dt>

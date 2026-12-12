@@ -2,6 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const grid = $('#grid'), detail = $('#detail'), size = $('#size');
+  const family = $('#family');
   const storageKey = 'texforge.v' + TexForge.version;
   const hex = p => p.seed.toString(16).toUpperCase().padStart(8,'0');
   const key = p => [p.kind,hex(p),p.width,p.height].join('-');
@@ -147,21 +148,13 @@
   }
 
   function generate(append=false) {
-    const [w,h] = dimensions.split('x').map(Number);
-    const kinds = [...TexForge.kinds];
-    const seeds = crypto.getRandomValues(new Uint32Array(kinds.length));
-    // Start with a cross-section of styles. Shuffle subsequent batches.
-    if (batch.length) for (let i=kinds.length-1; i>0; i--) {
-      const j = Math.floor(Math.random()*(i+1));
-      [kinds[i],kinds[j]] = [kinds[j],kinds[i]];
-    }
-    if (!append) batch.length = 0;
-    // Partition the seed space by motif. A displayed seed alone identifies the kind.
-    const blocks = Math.floor(2**32/kinds.length);
-    kinds.forEach((kind,i) => {
-      const seed = (seeds[i]%blocks)*kinds.length + TexForge.kinds.indexOf(kind);
-      batch.push(TexForge.recipe(seed,w,h));
+    const [width,height] = dimensions.split('x').map(Number);
+    const [seed] = crypto.getRandomValues(new Uint32Array(1));
+    const programs = TexForge.makeBatch(seed,{
+      family:family.value, width, height, shuffle:batch.length>0,
     });
+    if (!append) batch.length = 0;
+    batch.push(...programs);
     refresh(append);
   }
   function resize(value) {
@@ -170,6 +163,7 @@
     for (const [i,p] of batch.entries()) batch[i] = TexForge.recipe(p.seed,w,h,p.kind);
     refresh();
   }
+  family.onchange = () => generate();
   size.onchange = () => {
     if (size.value !== 'custom') return resize(size.value);
     size.value = dimensions;
@@ -227,7 +221,7 @@
   $('#more').onclick = () => generate(true);
   document.addEventListener('keydown', e => {
     if (e.key.toLowerCase()==='r' && !library && !e.ctrlKey && !e.metaKey && !e.altKey &&
-      !e.repeat && !e.isComposing && !$('dialog[open]') && e.target!==size) generate();
+      !e.repeat && !e.isComposing && !$('dialog[open]') && e.target.tagName!=='SELECT') generate();
   });
   generate();
 })();

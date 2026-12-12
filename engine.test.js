@@ -1,6 +1,26 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {recipe,render,kinds,isRecipe,version} = require('./engine.js');
+const {recipe,render,kinds,families,makeBatch,isRecipe,version} = require('./engine.js');
+
+test('mixed batches draw three distinct motifs per family and replay by seed', () => {
+  assert.deepEqual(Object.values(families).flat().sort(),[...kinds].sort());
+  const batch = makeBatch(72);
+  assert.deepEqual(makeBatch(72),batch);
+  assert.equal(new Set(batch.map(p=>p.kind)).size,12);
+  for (const group of Object.values(families))
+    assert.equal(batch.filter(p=>group.includes(p.kind)).length,3);
+  for (const p of batch) assert.deepEqual(recipe(p.seed),p);
+});
+
+test('selecting a family covers every motif and respects custom dimensions', () => {
+  for (const [family,group] of Object.entries(families)) {
+    const batch = makeBatch(39,{family,width:93,height:104});
+    assert.equal(new Set(batch.map(p=>p.seed)).size,12);
+    assert.deepEqual(new Set(batch.map(p=>p.kind)),new Set(group));
+    for (const p of batch) assert.deepEqual(p,recipe(p.seed,93,104));
+  }
+  assert.throws(()=>makeBatch(0,{family:'unknown'}),RangeError);
+});
 
 test('the default tile is 64×128', () => {
   for (const [seed,kind] of kinds.entries()) {
@@ -10,7 +30,7 @@ test('the default tile is 64×128', () => {
 
 test('recipes survive JSON serialization and replay from instructions alone', () => {
   for (const [index,kind] of kinds.entries()) {
-    const seed = 12000 + index;
+    const seed = 500*kinds.length + index;
     const program = recipe(seed);
     assert.equal(program.kind,kind);
     const copy = JSON.parse(JSON.stringify(program));

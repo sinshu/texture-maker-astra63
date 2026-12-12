@@ -44,6 +44,16 @@ const TexForge = (() => {
     ice:    '040608 0a121b 14283c 224266 37679e 5e9dd7 c5e7ff',
     aqua:   '040808 0a1414 172b2b 24494b 367271 64ac9e c5ecd1',
     void:   '070608 14131a 292532 423b51 645879 92829d c8bed2',
+    pearl:  '090906 201e17 413e31 696454 9a917d d3c8ab fff6d8',
+    oak:    '0b0704 20160c 3c2815 5c3e23 805e38 a48358 c7aa7c',
+    walnut: '090603 1a1009 311b0e 502c17 703f21 8f6039 b3885b',
+    cedar:  '0a0503 1e0e08 39190f 572415 7b3920 9d5730 c48655',
+    pine:   '090805 211a12 3f3120 5e4b32 886d4b b1996f dcc99c',
+    wine:   '0b0606 200c0b 391311 561e1b 772f27 984c38 b57c5a',
+    forest: '050907 0d1914 182c21 2b4131 435941 647558 91a17b',
+    linen:  '0c0907 2a231c 493e30 695d48 8e7f62 b3a588 d5c7ad',
+    shale:  '060606 171513 282725 403d38 5a564e 79766d a4a096',
+    umber:  '0b0806 1e1610 36271c 533b2a 72523b 997252 ba956e',
   };
   function makePalette(colors) {
     const palette = {};
@@ -351,6 +361,91 @@ const TexForge = (() => {
       }
     }
 
+    function monitor({y,mat,energy,mode}) {
+      const w=104, h=78, left=cx-w/2;
+      plate(left,y,w,h,mat,.5,4,true);
+      plate(left+6,y+6,w-12,h-12,'iron',.2,2);
+      const angle = rng()*2*PI;
+      const contacts = Array.from({length:5},()=>[rng()*32-16,rng()*32-16]);
+      const lines = Array.from({length:10},()=>rng()*.8+.2);
+      box(left+11,y+11,82,56,(a,b) => {
+        const x=a-41, v=b-28, r=hypot(x,v);
+        const edge = min(41-abs(x),28-abs(v),62-abs(x)-abs(v));
+        if (edge<0) return;
+        const grid = mod(x+1,10)<2 || mod(v+1,10)<2;
+        let light = grid ? .27 : .15;
+        if (mode==='radar') {
+          if (r<25) {
+            light += .31*clamp(1-mod(atan2(v,x)-angle,2*PI)/1.7);
+            if (abs(r-23)<1.3 || abs(r-12)<1 || min(abs(x),abs(v))<1.2) light=.65;
+            for (const [u,w] of contacts) if (hypot(x-u,v-w)<2.1) light=1;
+          } else if (abs(x)>28 && abs(x)<36 && b%6<3) light=.36+.26*cos(x+b);
+        } else if (mode==='scope') {
+          const trace = 12*sin(x*.18+angle)+4*sin(x*.48);
+          light += .85*clamp(1-abs(v-trace)/5);
+          if (abs(v)>21 && a%8<4) light=.65;
+        } else {
+          const row=floor(b/6);
+          const column=floor(a/4);
+          const glyph=hash(row*91+column)%7;
+          light = a<lines[row]*76 && b%6<3.4 && glyph>1 ? .56+glyph*.056 : .13;
+          if (row===8 && column===18) light=1;
+        }
+        const scan = floor(b/2)%2 ? .88 : 1;
+        ink(energy,light*scan*clamp(.38+edge/8)+.12*clamp(1-b/18),.23);
+      });
+    }
+
+    function fixture({mat,energy,bulbs,cages,horizontal}) {
+      const w = horizontal ? H : W, h = horizontal ? W : H;
+      const span = 18*bulbs+24, length = min(h-34,186);
+      const x0 = (w-span)/2, y0 = (h-length)/2;
+      const orient = (x,y,dx,dy) => horizontal ? [y,x,dy,dx] : [x,y,dx,dy];
+      plate(...orient(x0-6,y0-5,span+12,length+10),mat,.6,4,true);
+      plate(...orient(x0,y0,span,length),'iron',.26,3);
+      box(...orient(x0+6,y0+8,span-12,length-16),(a,b) => {
+        const u = horizontal ? b : a, v = horizontal ? a : b;
+        const along = length-16, end=min(v,along-v);
+        const bar = mod(v+3,along/cages);
+        const glass = abs(mod(u-6,18)-9);
+        const rim = min(u,span-12-u);
+        if (bar<6) {
+          ink(mat,bar<2 ? .76 : bar<4 ? .41 : .07,.55);
+        } else if (rim>6 && glass<6.5) {
+          const light = 1.05-.032*glass-.45*clamp(1-end/10);
+          ink(energy,light,.24);
+        } else {
+          ink('iron',.28,.6);
+          glow(energy,.92*clamp(rim/7));
+        }
+      });
+    }
+
+    function bulkhead({mat,rows,braces}) {
+      const h=H/rows;
+      for (let row=0;row<rows;row++) {
+        const top=h*row;
+        plate(0,top,W,h,mat,.53,3,true);
+        box(8,top+8,W-16,h-16,(a,b) => {
+          const u=min(a,W-16-a), v=min(b,h-16-b);
+          const edge=min(u,v,(u+v-13)*.71);
+          if (edge<0) return;
+          const face = (a+b<(W+h-32)/2 ? 1 : -1);
+          const diagonal=abs(u*(h-16)/(W-16)-v)*.7;
+          let light=.36+.14*t;
+          if (edge<2) light=.08;
+          else if (edge<7) light=.43-face*.22;
+          else if (edge<9) light=.12;
+          else if (braces && diagonal<9) {
+            light = diagonal<5 ? .53 : diagonal<7 ? .74 : .08;
+          } else if (!braces && mod(b,12)<4) light=b%12<2 ? .16 : .58;
+          ink(mat,light,.81);
+        });
+        for (const x of [9,W-9]) for (const offset of [22,h-22]) bolt(x,top+offset,mat);
+        if (braces) plate(cx-16,top+h/2-10,32,20,'iron',.55,3,true);
+      }
+    }
+
     function pipe({x,r,mat,energy,collars,phase}) {
       const span = H/collars;
       box(x-r-5,0,r*2+12,H,(a,y) => {
@@ -455,26 +550,253 @@ const TexForge = (() => {
       });
     }
 
-    // Periodic Voronoi edges make molten fissures or folds of tissue.
-    function cells({cols,rows,mat,energy,organic}) {
+    // Periodic Voronoi cells. Keeping the site IDs lets each rock have its own
+    // colour and slope, including those that cross the tile boundary.
+    function tessellate(cols,rows,warpX,warpY,paint) {
       const sites = Array.from({length: cols*rows}, () => [.15+.7*rng(),.15+.7*rng()]);
       box(0,0,W,H,(a,b) => {
-        const x = a*cols/W + .21*n + .11*q + .4*d;
-        const y = b*rows/H + .19*t + .11*n + .23*wet[i];
-        let first = 9, second = 9;
+        const x = a*cols/W + warpX();
+        const y = b*rows/H + warpY();
+        let first = 9, second = 9, id, dx, dy;
         for (let v=floor(y)-1;v<=floor(y)+1;v++) for (let u=floor(x)-1;u<=floor(x)+1;u++) {
-          const p = sites[mod(v,rows)*cols+mod(u,cols)];
-          const dist = (x-u-p[0])**2 + (y-v-p[1])**2;
-          if (dist<first) {second=first; first=dist;}
+          const index = mod(v,rows)*cols+mod(u,cols);
+          const p = sites[index];
+          const sx=x-u-p[0], sy=y-v-p[1], dist=sx*sx+sy*sy;
+          if (dist<first) {
+            second=first; first=dist; id=index; dx=sx; dy=sy;
+          }
           else if (dist<second) second=dist;
         }
-        const f = sqrt(second)-sqrt(first);
+        paint(sqrt(second)-sqrt(first),id,dx,dy);
+      });
+    }
+
+    function cells({cols,rows,mat,energy,organic}) {
+      const warpX = () => .21*n + .11*q + .4*d;
+      const warpY = () => .19*t + .11*n + .23*wet[i];
+      tessellate(cols,rows,warpX,warpY,f => {
         if (organic) ink(mat,.12+.53*clamp(f*3)+.15*sin(f*22)+.23*t);
         else if (f<.105+.08*q) ink(energy,.8-3.9*f+.39*n+.27*d,.56);
         else {
           ink(mat,.26+.19*d+.17*n+.13*q);
           glow(energy,.62*clamp(1-(f-.12)*5));
         }
+      });
+    }
+
+    // Sample the height field on a torus, so the edge normals have the same
+    // neighbours they would have on an infinitely repeated wall.
+    function lightRelief(heights,paint) {
+      const stride = max(1,round(scale*1.5));
+      box(0,0,W,H,() => {
+        const col=i%width, row=floor(i/width);
+        const at = (x,y) => heights[mod(row+y,height)*width+mod(col+x,width)];
+        const strength = scale/(2*stride);
+        const dx = (at(stride,0)-at(-stride,0))*strength;
+        const dy = (at(0,stride)-at(0,-stride))*strength;
+        const diffuse = (.65+.45*dx+.72*dy)/hypot(1,dx,dy);
+        const shadow = clamp((at(-stride,-2*stride)-heights[i])*strength-.55);
+        paint(.34*diffuse-.16*shadow);
+      });
+    }
+
+    function crags({cols,rows,mat,moss,bark}) {
+      const heights = new Float32Array(width*height);
+      const tones = new Float32Array(width*height);
+      const warpX = () => .32*n + .09*q + .54*d + .45*wet[i];
+      const warpY = () => .1*q + .26*n - .55*wet[i] + .17*d;
+      tessellate(cols,rows,warpX,warpY,(edge,id,x,y) => {
+        const slope = sin(43*id)*x + cos(23*id)*y;
+        const ridge = clamp(edge*(bark ? 2.6 : 4.2));
+        const facet = .5+.5*sin(31*id);
+        const detail = bark ? t*2.6+n : n*2.2+d*4+q;
+        heights[i] = ridge*(4+4*facet+2*slope)+detail;
+        tones[i] = .16+ridge*.17+facet*.14+.09*slope-.15*clamp(1-edge*20);
+      });
+      lightRelief(heights,light => {
+        const covered = moss && wet[i]+.54*n+.37*g+.31*q>.37;
+        ink(covered ? 'moss' : mat,tones[i]+light+(covered ? .04 : 0),.7);
+      });
+    }
+
+    function strata({mat,vein,layers,tilt}) {
+      const heights = new Float32Array(width*height);
+      const beds = new Float32Array(width*height);
+      box(0,0,W,H,(x,y) => {
+        const level = y*layers/H + x*tilt/W + wet[i]*1.24 + d*.52 + n*.26 + q*.11;
+        const phase = mod(level,1);
+        const ledge = min(1,phase*9,(1-phase)*5);
+        const fissure = clamp((.1-abs(d+.36*n+.2*q))*10);
+        heights[i] = 6*ledge-2.7*fissure + 6*d+2.8*n+q;
+        beds[i] = level;
+      });
+      lightRelief(heights,light => {
+        const phase = mod(beds[i],1);
+        const band = cos(beds[i]*2*PI)*.08+sin(beds[i]*6*PI)*.035;
+        const seam = phase>.12 && phase<.24;
+        ink(seam ? vein : mat,.36+light-band+(seam ? .075 : 0),.84);
+      });
+    }
+
+    // Board-local knots bend the fibres. Use a signed periodic distance along
+    // each plank so a knot can straddle the ends of the texture.
+    function planks({mat,count,horizontal,nails}) {
+      const span = (horizontal ? H : W)/count, length=horizontal ? W : H;
+      for (let j=0;j<count;j++) {
+        const value=.42+.22*rng(), center=(.28+.44*rng())*span;
+        const knot=rng()*length, radius=span*(.12+.1*rng()), rings=1.1+.8*rng();
+        const paint = (x,y) => {
+          const u = (horizontal ? y : x), v = (horizontal ? x : y);
+          const dx = u-center, dy = mod(v-knot+length/2,length)-length/2;
+          const r = hypot(dx,dy*.42)/radius;
+          const bend = 6*dx/(radius*(1+r*r)) + 2*d + .73*n;
+          const phase = (u-bend)*rings+.3*q;
+          const grain = .064*sin(phase)+.055*cos(phase*2.1)+.17*cos(phase*.22);
+          let l = value + grain*.58 + (horizontal ? q : t)*.27;
+          if (r<1.25) l += .17*sin(r*12)-.32*(1-r*.65);
+          const edge = min(u,span-u)+.42*q;
+          if (edge<.9) l=.045;
+          else if (edge<2.6) l += u<span*.5 ? .22 : -.24;
+          ink(mat,l,.77);
+        };
+        if (horizontal) box(0,j*span,length,span,paint);
+        else box(j*span,0,span,length,paint);
+        if (nails) {
+          for (const v of [8,length-8]) {
+            const u=(j+.5)*span;
+            bolt(horizontal ? v : u,horizontal ? u : v,'iron',1.9);
+          }
+        }
+      }
+    }
+
+    function plaster({mat,tone}) {
+      box(0,0,W,H,() => {
+        const lime = wet[i]+.5*d+.24*n+.13*g;
+        const flaked = lime<-.43;
+        const lip = abs(lime+.43)<.035;
+        ink(flaked ? 'tomb' : mat,tone+.13*d+(lip ? .11 : 0)-(flaked ? .09 : 0),flaked ? 1 : .49);
+      });
+    }
+
+    function wallpaper({mat,thread,cols,rows,pattern}) {
+      box(0,0,W,H,(a,b) => {
+        // A mirrored repeat cell, with half-offset flowers at the corners.
+        const x = abs(mod(a*cols/W,1)-.5)*2;
+        const y = mod(b*rows/H,1)*2-1;
+        const dy = abs(y);
+        const diamond = abs(x+dy-1);
+        let line, fill, trim;
+        switch (pattern) {
+          case 'lily': {
+            const stem = abs(x-.34*sin((y+.7)*PI));
+            const leaf = hypot((x-.29+.32*y)*6,(y+.05)*3.6);
+            const bud = x*2.1+abs(y+.37);
+            fill = leaf<1 || bud<.38 || (x<.065 && dy<.62);
+            line = min(stem+(dy>.65 ? 1 : 0),abs(diamond-.09),abs(dy-.29)+x*.16);
+            trim = hypot(1-x,1-dy)<.21;
+            break;
+          }
+          case 'ogee': {
+            const curve = .5+.43*cos(PI*y);
+            line = min(abs(x-curve),abs(x-curve+.18),abs(x+dy-.34));
+            trim = hypot(x-.52,dy-.5)<.12;
+            fill = hypot(x*2,dy*1.5)<.9 && abs(x-.26*sin(2*PI*dy))<.1;
+            break;
+          }
+          case 'rosette': {
+            const r=hypot(x,y), angle=atan2(y,x);
+            line = min(abs(r-.48-.12*cos(8*angle)),abs(r-.74),diamond);
+            fill = r<.23;
+            trim = x+dy>1.82;
+            break;
+          }
+          case 'trellis':
+            line = min(diamond,abs(diamond-.21));
+            fill = min(x,dy)<.08 && x+dy<.4;
+            trim = abs(x-.5)+abs(dy-.5)<.18;
+            break;
+          case 'stripe':
+            line = min(abs(x-.52),abs(x-.73));
+            fill = x<.32;
+            trim = min(x+dy,2-x-dy)<.22;
+            break;
+        }
+        const faded = wet[i]+.48*n+.31*g<-.46;
+        if (!faded && (trim || line<.06)) ink(thread,trim ? .7 : .55,.58);
+        else ink(mat,.47+(fill ? .23 : 0)-.11*x+.07*t,.58);
+      });
+    }
+
+    function timber(mat,value,u) {
+      const grain = .044*sin(u*1.3+3*d+n)+.05*cos(.4*u+2*n)+.16*t;
+      ink(mat,value+grain,.56);
+    }
+
+    function moulding({y,h,mat,inlay}) {
+      box(0,y,W,h,(a,b) => {
+        const edge = b/h;
+        const light = .4+.18*cos(edge*PI*5)-.17*edge;
+        if (inlay && abs(b-h*.4)<1.1) ink('bronze',.7,.45);
+        else timber(mat,light,b);
+      });
+    }
+
+    function insetPanel(x,y,w,h,mat,arched) {
+      const r = min(w*.5,h*.35);
+      box(x,y,w,h,(u,v) => {
+        const arch = r-hypot((u-w/2)*2*r/w,max(0,r-v));
+        const top = arched && v<r ? arch : v;
+        const up = min(u,top), down = min(w-u,h-v);
+        const edge = min(up,down);
+        if (edge<0) return;
+        const bevel = up<down ? 1 : -1;
+        let l = .43-.1*v/h;
+        if (edge<1.6) l=.08;
+        else if (edge<4) l=.53+.23*bevel;
+        else if (edge<6) l=.34-.21*bevel;
+        else if (edge<8) l=.16;
+        else if (edge<11) l=.52+.18*bevel;
+        timber(mat,l,u);
+      });
+    }
+
+    function panelling({y,h,cols,rows,mat,arched}) {
+      const w = W/cols;
+      // Both grain frequencies complete whole cycles across the continuous rails.
+      const period = 20*PI;
+      const grainScale = round(W/period)*period/W;
+      box(0,y,W,h,(u,v) => timber(mat,.48-.14*v/h,u*grainScale));
+      for (let col=0;col<cols;col++) for (let row=0;row<rows;row++) {
+        insetPanel(col*w+4,y+row*h/rows+5,w-8,h/rows-10,mat,arched && row===0);
+      }
+    }
+
+    function door({mat,panes,arched,hinge}) {
+      const margin = 14, gap = 12, split = round(H*.58);
+      box(0,0,W,H,(x,y) => {
+        const edge = min(x,W-x,y,H-y);
+        if (edge<margin) {
+          const l = edge<2 || edge>11 ? .08 : .46+.2*sin(edge*1.51);
+          timber(mat,l,edge);
+        } else timber(mat,.52-.11*y/H,x);
+      });
+      const w = (W-2*margin-gap)/panes;
+      for (let j=0;j<panes;j++) {
+        const x = margin+gap/2+j*w+3;
+        insetPanel(x,margin+7,w-6,split-margin-16,mat,arched);
+        insetPanel(x,split+7,w-6,H-split-margin-14,mat,false);
+      }
+      const lockX = hinge==='left' ? W-margin-8 : margin+8;
+      for (const y of [H*.21,H*.76]) {
+        const x = hinge==='left' ? margin : W-margin;
+        plate(x-4,y-6,8,12,'bronze',.42,1);
+      }
+      box(lockX-9,split-15,18,32,(u,v) => {
+        const x=u-9, y=v-12, r=hypot(x,y);
+        if (abs(x)<5 && abs(y-3)<14) ink('bronze',abs(x)>3 ? .64 : .33);
+        if (hypot(x,y-10)<2 || (abs(x)<1.2 && y>10 && y<15)) ink('iron',.05);
+        if (r<7) ink('bronze',r>5 ? .12 : .98-.093*r-.048*(x+y),.34);
       });
     }
 
@@ -515,8 +837,9 @@ const TexForge = (() => {
       wet = noise(39); streak = noise(3,25);
     }
     const operations = {
-      surface, masonry, panels, arch, pipe, vent, rail, rotor, consolePanel,
+      surface, masonry, panels, arch, pipe, vent, rail, rotor, consolePanel, monitor, fixture, bulkhead,
       skull, cells, eye, stencil, seal, mesh, chain,
+      crags, strata, planks, plaster, wallpaper, moulding, panelling, door,
     };
     function execute(cmd) {
       rng = random(cmd.seed);
@@ -537,8 +860,50 @@ const TexForge = (() => {
     hive: ['Flesh Wall', 'The Watcher', 'Bloodshot'],
     cooling: ['Heat Sink', 'Air Shaft', 'Exhaust'],
     fortress: ['Brickworks', 'Red Bastion', 'Kiln Wall'],
+    damask: ['Old Salon', 'Silk Hall', 'Damask'],
+    brocade: ['Tapestry', 'Grand Foyer', 'East Wing'],
+    plaster: ['Quiet Hall', 'Old Stucco', 'Lime Wash'],
+    parlour: ['Oak Study', 'The Library', 'Gallery'],
+    manorDoor: ['Manor Door', 'Hall Door', 'West Suite'],
+    crags: ['Rock Face', 'Grotto', 'Ravine'],
+    strata: ['Fault Line', 'Cliffside', 'Quarry'],
+    bark: ['Old Growth', 'Heartwood', 'Deadwood'],
+    planks: ['Timber', 'Saw Mill', 'Stockade'],
+    terminal: ['Command', 'Data Feed', 'Telemetry'],
+    bulkhead: ['Steel Bay', 'Hull Plate', 'Bulkhead'],
+    fixture: ['Arc Light', 'Work Lamp', 'Light Bank'],
   };
   const kinds = Object.keys(themes);
+  const families = {
+    tech: ['terminal','fixture','bulkhead','conduit','turbine','bunker','ducts','cooling'],
+    manor: ['damask','manorDoor','plaster','parlour','brocade'],
+    nature: ['crags','planks','strata','bark'],
+    gothic: ['prison','crypt','inferno','cathedral','ruins','hive','fortress'],
+  };
+
+  // Deal one motif from each family in turn. A small family cycles through
+  // every motif before drawing a second variation of any of them.
+  function makeBatch(seed,{family='all',width,height,shuffle=true}={}) {
+    if (family!=='all' && !Object.hasOwn(families,family)) throw new RangeError('Unknown family');
+    const rng = random(seed);
+    const groups = family==='all' ? Object.values(families) : [families[family]];
+    const decks = groups.map(group => {
+      const deck = [...group];
+      if (shuffle) for (let i=deck.length-1;i>0;i--) {
+        const j = floor(rng()*(i+1));
+        [deck[i],deck[j]] = [deck[j],deck[i]];
+      }
+      return deck;
+    });
+    // Encode the motif in the individual seed so recipe(seed) reproduces it.
+    const blocks = floor(2**32/kinds.length);
+    return Array.from({length:12},(_,i) => {
+      const deck = decks[i%decks.length];
+      const kind = deck[floor(i/decks.length)%deck.length];
+      const tileSeed = floor(rng()*blocks)*kinds.length+kinds.indexOf(kind);
+      return recipe(tileSeed,width,height);
+    });
+  }
 
   function recipe(seed, width=64, height=128, kind) {
     if (![width,height].every(n => Number.isInteger(n) && n>=32 && n<=512))
@@ -668,6 +1033,71 @@ const TexForge = (() => {
         for (let j=0; j<count; j++) grille(m,6+j*h/count,w-2*m,h/count-12,metal,energy);
         break;
       }
+      case 'terminal': {
+        const phosphor = pick(['ice','toxic','aqua','fire']);
+        const y = round((h-120)*.36);
+        armor(metal,round(w/42),round(h/58));
+        if (h>=198) grille(w/2-48,h-58,96,50,metal);
+        add('monitor',{mat:metal,y,energy:phosphor,mode:pick(['radar','scope','text'])});
+        add('consolePanel',{y:y+82,mat:metal,energy:phosphor});
+        if (y>=22) rails(metal,12,false,rng()<.5 ? 'red' : null);
+        break;
+      }
+      case 'bulkhead':
+        add('bulkhead',{mat:metal,rows:round(h/int(80,140)),braces:rng()<.7});
+        if (rng()<.52) add('rail',{y:h-18,h:18,mat:'iron',stripe:true});
+        break;
+      case 'fixture':
+        armor(metal,round(w/64),round(h/64));
+        add('fixture',{mat:metal,energy:pick(['pearl','pearl','ice','red','fire']),
+          bulbs:int(1,3),cages:int(3,6),horizontal:w>h || (w===h && rng()<.5)});
+        break;
+      case 'damask':
+      case 'brocade':
+      case 'plaster':
+      case 'parlour': {
+        const wood=pick(['oak','walnut','cedar']);
+        const panelled = kind==='parlour';
+        const base = panelled ? 0 : round(h*int(63,76)/100);
+        if (kind==='plaster') {
+          add('plaster',{mat:pick(['linen','tomb','olive','slate']),tone:.56+rng()*.13});
+        } else if (!panelled) {
+          const ornate = kind==='damask';
+          add('wallpaper',{mat:pick(['wine','forest','slate','olive','void']),
+            thread:pick(['bronze','linen','oak']),cols:round(w/int(34,59)),rows:round(h/int(40,64)),
+            pattern:pick(ornate ? ['lily','ogee','rosette'] : ['trellis','stripe'])});
+        }
+        if (kind!=='plaster' || rng()<.25) {
+          add('panelling',{y:base,h:h-base,cols:round(w/int(44,73)),
+            rows:panelled ? max(2,round(h/int(70,108))) : 1,mat:wood,arched:panelled && rng()<.5});
+          if (base) add('moulding',{y:base-6,h:12,mat:wood,inlay:true});
+        }
+        add('moulding',{y:0,h:10,mat:wood,inlay:kind!=='plaster'});
+        add('moulding',{y:h-12,h:12,mat:wood,inlay:false});
+        break;
+      }
+      case 'manorDoor':
+        add('door',{mat:pick(['oak','walnut','cedar']),panes:pick([1,2]),arched:rng()<.6,
+          hinge:pick(['left','right'])});
+        break;
+      case 'crags':
+      case 'bark': {
+        const bark = kind==='bark';
+        add('crags',{bark,mat:pick(bark ? ['oak','walnut','umber'] : ['shale','slate','umber']),
+          cols:round(w/(bark ? int(10,16) : int(22,37))),rows:round(h/(bark ? int(48,75) : int(20,38))),
+          moss:rng()<.48});
+        break;
+      }
+      case 'strata':
+        add('strata',{mat:pick(['shale','umber','clay']),vein:pick(['tomb','shale','umber']),
+          layers:round(h/int(12,26)),tilt:int(-2,2)});
+        break;
+      case 'planks': {
+        const horizontal = rng()<.44;
+        add('planks',{mat:pick(['oak','pine','walnut','cedar']),horizontal,
+          count:round((horizontal ? h : w)/int(18,33)),nails:rng()<.6});
+        break;
+      }
     }
     return {version,seed,width,height,kind,name:pick(themes[kind]),steps};
   }
@@ -687,6 +1117,6 @@ const TexForge = (() => {
     program.steps.forEach(canvas.execute);
     return canvas.pixels;
   }
-  return {version,kinds,recipe,render,isRecipe};
+  return {version,kinds,families,makeBatch,recipe,render,isRecipe};
 })();
 if (typeof module !== 'undefined') module.exports = TexForge;
